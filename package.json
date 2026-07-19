@@ -1,6 +1,6 @@
 {
-  "name": "ha-cards",
-  "version": "0.1.0",
+  "name": "bosch-laundry-card",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
