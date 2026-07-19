@@ -32,12 +32,20 @@ const stateValue = (hass: HomeAssistant, entityId?: string): any | null => {
   return hass.states[entityId] ?? null;
 };
 
+const ensureEditorHelpers = async () => {
+  await customElements.whenDefined('ha-entity-picker');
+  await customElements.whenDefined('ha-icon-picker');
+};
+
 class BoschLaundryCardEditor extends HTMLElement {
   private _config?: BoschLaundryCardConfig;
   private _hass?: HomeAssistant;
+  private _ready = false;
 
-  setConfig(config: BoschLaundryCardConfig) {
+  async setConfig(config: BoschLaundryCardConfig) {
     this._config = config;
+    await ensureEditorHelpers();
+    this._ready = true;
     this.render();
   }
 
@@ -55,32 +63,78 @@ class BoschLaundryCardEditor extends HTMLElement {
     }));
   }
 
+  private bindInputHandlers() {
+    this.querySelectorAll('[data-field]').forEach((element) => {
+      element.addEventListener('value-changed', (ev: Event) => {
+        const target = ev.currentTarget as any;
+        const value = target?.value ?? '';
+        this.updateField(target.dataset.field as keyof BoschLaundryCardConfig, value);
+      });
+      element.addEventListener('change', (ev: Event) => {
+        const target = ev.currentTarget as any;
+        const value = target?.value ?? '';
+        this.updateField(target.dataset.field as keyof BoschLaundryCardConfig, value);
+      });
+    });
+  }
+
   private render() {
     const cfg = this._config ?? ({ type: 'custom:bosch-laundry-card', status_entity: '' } as BoschLaundryCardConfig);
+    if (!this._ready || !this._hass) {
+      this.innerHTML = '<div style="padding:12px;color:var(--secondary-text-color)">Editor wird geladen…</div>';
+      return;
+    }
+
     this.innerHTML = `
       <style>
-        .wrap { display:grid; gap:12px; }
-        label { display:grid; gap:4px; font-size:14px; }
+        .wrap { display:grid; gap:16px; }
+        .field { display:grid; gap:6px; }
+        .label { font-size:14px; font-weight:500; }
         input { padding:8px; }
         .hint { color: var(--secondary-text-color); font-size: 12px; }
       </style>
       <div class="wrap">
-        <label>Titel<input data-field="title" value="${cfg.title ?? ''}" /></label>
-        <label>Icon<input data-field="icon" value="${cfg.icon ?? 'mdi:washing-machine'}" /></label>
-        <label>Status-Entität<input data-field="status_entity" value="${cfg.status_entity ?? ''}" /></label>
-        <label>Fortschritt-Entität<input data-field="progress_entity" value="${cfg.progress_entity ?? ''}" /></label>
-        <label>Endzeit-Entität<input data-field="end_time_entity" value="${cfg.end_time_entity ?? ''}" /></label>
-        <label>Restzeit-Entität<input data-field="remaining_entity" value="${cfg.remaining_entity ?? ''}" /></label>
-        <div class="hint">Version 1 nutzt einfache Eingabefelder im GUI-Editor. Entitäts-Picker kann ich danach noch gezielt nachrüsten.</div>
+        <div class="field">
+          <div class="label">Titel</div>
+          <input data-field="title" value="${cfg.title ?? ''}" />
+        </div>
+        <div class="field">
+          <div class="label">Icon</div>
+          <ha-icon-picker data-field="icon" .hass=${''}></ha-icon-picker>
+        </div>
+        <div class="field">
+          <div class="label">Status-Entität</div>
+          <ha-entity-picker data-field="status_entity" .hass=${''} .value="${cfg.status_entity ?? ''}"></ha-entity-picker>
+        </div>
+        <div class="field">
+          <div class="label">Fortschritt-Entität</div>
+          <ha-entity-picker data-field="progress_entity" .hass=${''} .value="${cfg.progress_entity ?? ''}"></ha-entity-picker>
+        </div>
+        <div class="field">
+          <div class="label">Endzeit-Entität</div>
+          <ha-entity-picker data-field="end_time_entity" .hass=${''} .value="${cfg.end_time_entity ?? ''}"></ha-entity-picker>
+        </div>
+        <div class="field">
+          <div class="label">Restzeit-Entität</div>
+          <ha-entity-picker data-field="remaining_entity" .hass=${''} .value="${cfg.remaining_entity ?? ''}"></ha-entity-picker>
+        </div>
+        <div class="hint">Am besten Status, Fortschritt und Endzeit oder Restzeit setzen.</div>
       </div>
     `;
 
-    this.querySelectorAll('input').forEach((input) => {
-      input.addEventListener('change', (ev) => {
-        const target = ev.currentTarget as HTMLInputElement;
-        this.updateField(target.dataset.field as keyof BoschLaundryCardConfig, target.value);
-      });
+    const iconPicker = this.querySelector('ha-icon-picker') as any;
+    if (iconPicker) {
+      iconPicker.hass = this._hass;
+      iconPicker.value = cfg.icon ?? 'mdi:washing-machine';
+    }
+
+    this.querySelectorAll('ha-entity-picker').forEach((picker: any) => {
+      picker.hass = this._hass;
+      picker.includeDomains = ['sensor', 'number'];
+      picker.value = cfg[picker.dataset.field as keyof BoschLaundryCardConfig] ?? '';
     });
+
+    this.bindInputHandlers();
   }
 }
 
@@ -111,6 +165,7 @@ class BoschLaundryCard extends HTMLElement {
   }
 
   connectedCallback() {
+    if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.render();
   }
 
@@ -156,11 +211,8 @@ class BoschLaundryCard extends HTMLElement {
   }
 
   private render() {
-    if (!this._config) return;
-    if (!this.innerHTML) {
-      this.attachShadow({ mode: 'open' });
-    }
-    const root = this.shadowRoot!;
+    if (!this._config || !this.shadowRoot) return;
+    const root = this.shadowRoot;
 
     if (!this.hass) {
       root.innerHTML = '<ha-card><div style="padding:16px;">Lade…</div></ha-card>';
