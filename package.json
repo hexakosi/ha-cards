@@ -1,0 +1,14 @@
+{
+  "name": "ha-cards",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/bosch-laundry-card.ts --bundle --format=esm --target=es2020 --outfile=dist/bosch-laundry-card.js",
+    "watch": "esbuild src/bosch-laundry-card.ts --bundle --format=esm --target=es2020 --outfile=dist/bosch-laundry-card.js --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.9",
+    "typescript": "^5.9.2"
+  }
+}
