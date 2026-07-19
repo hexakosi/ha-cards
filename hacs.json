@@ -1,7 +1,7 @@
 {
   "name": "Bosch Laundry Card",
   "content_in_root": false,
-  "filename": "dist/bosch-laundry-card.js",
+  "filename": "bosch-laundry-card.js",
   "homeassistant": "2024.1.0",
   "render_readme": true,
   "country": ["DE"]

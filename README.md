@@ -43,4 +43,4 @@ npm run build
 
 Build output:
 
-`dist/bosch-laundry-card.js`
+`bosch-laundry-card.js`
